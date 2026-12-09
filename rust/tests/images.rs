@@ -1,0 +1,187 @@
+use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
+
+use laravel::config::database::ConnectionConfig;
+use laravel::config::filesystems::LocalDisk;
+use laravel::http::client::Attachment;
+use laravel::testing::MakesHttpRequests;
+use serde_json::json;
+
+static NEXT_DIRECTORY: AtomicU64 = AtomicU64::new(0);
+const PNG: &[u8] = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\0\0\0\x01\0\0\0\x01\x08\x06\0\0\0\x1f\x15\xc4\x89";
+
+struct Fixture {
+    root: PathBuf,
+    app: laravel::Application,
+}
+
+impl Fixture {
+    fn new() -> Self {
+        let root = std::env::temp_dir().join(format!(
+            "portfolio-images-{}-{}",
+            std::process::id(),
+            NEXT_DIRECTORY.fetch_add(1, Ordering::Relaxed)
+        ));
+        std::fs::create_dir(&root).unwrap();
+        let connection = rusqlite::Connection::open(root.join("test.sqlite")).unwrap();
+        connection.execute_batch("CREATE TABLE images (id INTEGER PRIMARY KEY, disk TEXT NOT NULL, path TEXT NOT NULL, original_name TEXT NOT NULL, mime_type TEXT NOT NULL, size INTEGER NOT NULL, created_at TEXT, updated_at TEXT, UNIQUE(disk, path));").unwrap();
+        drop(connection);
+        let base = root.clone();
+        let app = laravel::Application::configure()
+            .replace_env(laravel::config::Env::default())
+            .with_config(move |config, _| {
+                config.app.base_path = base;
+                config.app.key = Some(laravel::crypt::Encrypter::generate_key(
+                    laravel::crypt::Cipher::Aes256Cbc,
+                ));
+                config.session.driver = laravel::config::session::Driver::Memory;
+                config.database.default = "sqlite".into();
+                config
+                    .database
+                    .add_connection("sqlite", ConnectionConfig::new("sqlite://test.sqlite"));
+                config.filesystems.add_disk("public", LocalDisk::new("public"));
+                config.filesystems.add_disk("other", LocalDisk::new("other"));
+                config.set(app::http::handlers::images::PortfolioImages { disk: "other".into() });
+            })
+            .with_routing(|routing, _| {
+                routing.web(|route| {
+                    route.post("/admin/uploads", app::http::handlers::images::upload);
+                    route.get("/uploads/{filename}", app::http::handlers::images::serve);
+                });
+            })
+            .create();
+        Self { root, app }
+    }
+}
+
+impl Drop for Fixture {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(&self.root).unwrap();
+    }
+}
+
+#[tokio::test]
+async fn uploads_require_the_admin_session_before_validation() {
+    let fixture = Fixture::new();
+    fixture
+        .app
+        .post("/admin/uploads")
+        .header("accept", "application/json")
+        .await
+        .assert_status(403);
+}
+
+#[tokio::test]
+async fn uploads_reject_missing_nonimage_and_oversized_files() {
+    let fixture = Fixture::new();
+    fixture
+        .app
+        .post("/admin/uploads")
+        .with_session(json!({"admin_authenticated": true}))
+        .header("accept", "application/json")
+        .await
+        .assert_status(422);
+    fixture
+        .app
+        .post("/admin/uploads")
+        .with_session(json!({"admin_authenticated": true}))
+        .header("accept", "application/json")
+        .attach("image", Attachment::from_data("not an image", "photo.png"))
+        .await
+        .assert_status(422);
+    let mut image = vec![0; 5 * 1024 * 1024 + 1];
+    image[..PNG.len()].copy_from_slice(PNG);
+    fixture
+        .app
+        .post("/admin/uploads")
+        .with_session(json!({"admin_authenticated": true}))
+        .header("accept", "application/json")
+        .attach("image", Attachment::from_data(image, "photo.png"))
+        .await
+        .assert_status(422);
+}
+
+#[tokio::test]
+async fn upload_records_metadata_and_serves_the_configured_disk() {
+    let fixture = Fixture::new();
+    let response = fixture
+        .app
+        .post("/admin/uploads")
+        .with_session(json!({"admin_authenticated": true}))
+        .header("accept", "application/json")
+        .attach("image", Attachment::from_data(PNG, "original.txt"))
+        .await;
+    response.assert_ok();
+    let data = response.json();
+    let filename = data["filename"].as_str().unwrap();
+    assert!(filename.ends_with(".png"));
+    assert_ne!(filename, "original.txt");
+    assert_eq!(data["url"], format!("/uploads/{filename}"));
+    assert_eq!(
+        std::fs::read(fixture.root.join("other/uploads").join(filename)).unwrap(),
+        PNG
+    );
+    let connection = rusqlite::Connection::open(fixture.root.join("test.sqlite")).unwrap();
+    let metadata: (String, String, String, String, i64) = connection
+        .query_row(
+            "SELECT disk, path, original_name, mime_type, size FROM images",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?)),
+        )
+        .unwrap();
+    assert_eq!(
+        metadata,
+        (
+            "other".into(),
+            format!("uploads/{filename}"),
+            "original.txt".into(),
+            "image/png".into(),
+            PNG.len() as i64
+        )
+    );
+    let served = fixture.app.get(format!("/uploads/{filename}")).await;
+    served.assert_ok().assert_header("content-type", "image/png");
+    assert_eq!(served.text(), String::from_utf8_lossy(PNG));
+    fixture.app.get("/uploads/missing.png").await.assert_status(404);
+}
+
+#[tokio::test]
+async fn legacy_public_files_and_encoded_dashboard_urls_are_preserved() {
+    let fixture = Fixture::new();
+    let uploads = fixture.root.join("public/uploads");
+    std::fs::create_dir_all(&uploads).unwrap();
+    std::fs::write(uploads.join("legacy.png"), PNG).unwrap();
+    fixture.app.get("/uploads/legacy.png").await.assert_ok();
+    let connection = rusqlite::Connection::open(fixture.root.join("test.sqlite")).unwrap();
+    connection.execute("INSERT INTO images (disk, path, original_name, mime_type, size) VALUES ('public', 'uploads/a b.png', 'a b.png', 'image/png', 1)", []).unwrap();
+    let listed = fixture
+        .app
+        .scope(async || app::http::handlers::images::list_uploads())
+        .await
+        .unwrap();
+    assert_eq!(
+        listed,
+        vec![json!({"filename": "a b.png", "url": "/uploads/a%20b.png"})]
+    );
+}
+
+#[tokio::test]
+async fn database_failure_removes_the_stored_upload() {
+    let fixture = Fixture::new();
+    rusqlite::Connection::open(fixture.root.join("test.sqlite"))
+        .unwrap()
+        .execute("DROP TABLE images", [])
+        .unwrap();
+    fixture
+        .app
+        .post("/admin/uploads")
+        .with_session(json!({"admin_authenticated": true}))
+        .header("accept", "application/json")
+        .attach("image", Attachment::from_data(PNG, "photo.png"))
+        .await
+        .assert_status(500);
+    assert_eq!(
+        std::fs::read_dir(fixture.root.join("other/uploads")).unwrap().count(),
+        0
+    );
+}

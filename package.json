@@ -1,0 +1,8 @@
+{
+    "$schema": "https://www.schemastore.org/package.json",
+    "private": true,
+    "scripts": {
+        "build": "npm --prefix rust run build",
+        "dev": "npm --prefix rust run dev"
+    }
+}

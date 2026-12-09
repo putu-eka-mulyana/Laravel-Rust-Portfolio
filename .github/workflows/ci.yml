@@ -1,0 +1,57 @@
+name: CI
+
+on:
+    push:
+        branches: [main, master, 0.x]
+    pull_request:
+
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+    rust:
+        name: Rust
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: rust
+        env:
+            CARGO_TERM_COLOR: always
+            CARGO_INCREMENTAL: 0
+        steps:
+            - uses: actions/checkout@v4
+            - uses: dtolnay/rust-toolchain@stable
+              with:
+                  components: rustfmt, clippy
+            - name: Check formatting
+              run: cargo fmt --check
+            - uses: Swatinem/rust-cache@v2
+              with:
+                  workspaces: rust -> target
+                  cache-on-failure: true
+            - name: Lint
+              run: cargo clippy --all-targets -- -D warnings
+            - name: Test
+              run: cargo test
+
+    frontend:
+        name: Frontend
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: rust
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 24
+                  cache: npm
+                  cache-dependency-path: rust/package-lock.json
+            - name: Install dependencies
+              run: npm ci
+            - name: Build assets
+              run: npm run build
