@@ -29,6 +29,11 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/up");
         })
         .with_middleware(|middleware, _| {
+            // nginx-proxy-manager terminates TLS on the docker network (172.18.0.0/16)
+            // and forwards X-Forwarded-Proto/Host. Without trusting it the kernel strips
+            // those headers and generated URLs fall back to `http://`.
+            middleware.trust_proxies(["172.16.0.0/12"]);
+
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests))
                     .append(example_middleware);

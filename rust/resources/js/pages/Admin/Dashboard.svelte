@@ -72,6 +72,10 @@
         router.put('/admin/profile', { ...profileForm, linkedinUrl: profileForm.linkedinUrl ?? '' }, {
             preserveScroll: true,
             onSuccess: () => notify('Profile saved.'),
+            onError: (errors) => {
+                const [field, message] = Object.entries(errors)[0] ?? [];
+                notify(field ? `${field}: ${message}` : 'Unable to save the profile.');
+            },
         });
     }
 

@@ -1,0 +1,43 @@
+services:
+  portfolio:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: devgg-portfolio:latest
+    container_name: devgg-portfolio
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      # Keep these in sync with docker/entrypoint.sh and the persistent volumes.
+      DATABASE_URL: sqlite://../database/database.sqlite
+      SERVER_HOST: 0.0.0.0
+      # nginx-proxy-manager upstream for devgg.web.id points at <alias>:80
+      SERVER_PORT: "80"
+    expose:
+      - "80"
+    volumes:
+      - portfolio-database:/app/database
+      - portfolio-storage:/app/storage
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:80/up').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+    networks:
+      npm-network:
+        # nginx-proxy-manager's existing `devgg.web.id` host proxies to the
+        # `devgg-landing` container name, so keep that alias on this service.
+        aliases:
+          - devgg-landing
+          - landing
+
+volumes:
+  portfolio-database:
+  portfolio-storage:
+
+networks:
+  npm-network:
+    external: true
+    name: ai-automation_default

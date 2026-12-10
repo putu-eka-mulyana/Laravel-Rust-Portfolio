@@ -103,13 +103,15 @@ pub fn validate_profile(input: &Value) -> Result<Value, AdminDataError> {
             ("role", 180, true),
             ("motto", 500, true),
             ("email", 180, true),
-            ("photo", 255, true),
-            ("cvUrl", 255, true),
+            // `photo` and `cvUrl` are optional: the dashboard lets an admin save a profile
+            // before uploading a photo or setting a CV link.
+            ("photo", 255, false),
+            ("cvUrl", 255, false),
             ("linkedinUrl", 500, false),
         ],
         &[],
     )?;
-    let email = value["email"].as_str().unwrap();
+    let email = value["email"].as_str().unwrap_or_default();
     if email
         .split_once('@')
         .is_none_or(|(a, b)| a.is_empty() || b.is_empty() || b.contains('@') || email.contains(char::is_whitespace))
