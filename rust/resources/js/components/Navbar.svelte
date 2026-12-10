@@ -5,6 +5,8 @@
     let { profile } = $props();
     let isLight = $state(false);
     let downloadingPdf = $state(false);
+    let menuOpen = $state(false);
+    let menuButton;
     let themeTransition;
     let hireButton;
     let flyingButton;
@@ -114,7 +116,7 @@
     onMount(() => {
         isLight = localStorage.getItem('theme') === 'light';
         document.documentElement.classList.toggle('light', isLight);
-        return startFlight();
+        if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) return startFlight();
     });
 
     async function downloadPdf() {
@@ -152,13 +154,20 @@
         }
     }
 </script>
+<svelte:window onkeydown={(event) => {
+    if (event.key === 'Escape' && menuOpen) {
+        menuOpen = false;
+        menuButton?.focus();
+    }
+}} />
+
 
 <header
     data-pdf-exclude
     class="sticky top-0 z-50 border-b border-[var(--ds-hairline)] bg-[var(--ds-canvas)]"
 >
-    <div class="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <div class="flex min-w-0 flex-col">
+    <div class="navbar-inner mx-auto flex min-h-16 max-w-[1200px] items-center justify-between gap-3 px-6 py-3">
+        <div class="navbar-identity flex min-w-0 flex-col">
             <Link
                 href="/"
                 class="text-[14px] font-medium tracking-tight text-[var(--ds-ink-strong)] hover:text-[var(--ds-primary)]"
@@ -168,7 +177,8 @@
             <span class="navbar-role" title={profile.role}>{profile.role}</span>
         </div>
 
-        <nav class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Primary actions">
+        <nav class="navbar-actions flex items-center gap-2 sm:gap-3" aria-label="Primary actions">
+            <div id="navbar-extra-actions" class:open={menuOpen} class="navbar-extra-actions">
             <button
                 type="button"
                 onclick={toggleTheme}
@@ -206,6 +216,7 @@
             >
                 <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3" /></svg>
             </button>
+            </div>
 
             <a
                 href={`mailto:${profile.email}`}
@@ -216,6 +227,19 @@
                 <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></svg>
                 Hire Me
             </a>
+            <button
+                bind:this={menuButton}
+                type="button"
+                class="navbar-menu-button"
+                aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={menuOpen}
+                aria-controls="navbar-extra-actions"
+                onclick={() => menuOpen = !menuOpen}
+            >
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                    {#if menuOpen}<path d="M5 5l14 14M19 5 5 19" />{:else}<path d="M4 7h16M4 12h16M4 17h16" />{/if}
+                </svg>
+            </button>
         </nav>
     </div>
 </header>
@@ -233,6 +257,48 @@
 </a>
 
 <style>
+    .navbar-extra-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .navbar-menu-button { display: none; }
+
+    @media (max-width: 600px) {
+        .navbar-inner { position: relative; }
+        .navbar-identity { flex: 1 1 0; }
+        .navbar-identity :global(a), .navbar-identity :global(.navbar-role) {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .navbar-actions { flex: none; }
+        .navbar-extra-actions {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 20px;
+            display: none;
+            padding: 8px;
+            border: 1px solid var(--ds-hairline);
+            border-radius: 8px;
+            background: var(--ds-canvas);
+        }
+        .navbar-extra-actions.open { display: flex; }
+        .navbar-menu-button {
+            display: inline-flex;
+            width: 44px;
+            height: 44px;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid var(--ds-hairline);
+            border-radius: 6px;
+            background: var(--ds-canvas);
+            color: var(--ds-ink);
+            cursor: pointer;
+        }
+    }
+
     .hire-button.in-flight {
         background: var(--ds-canvas-soft);
         color: var(--ds-ink);
