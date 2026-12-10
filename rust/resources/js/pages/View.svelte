@@ -37,7 +37,7 @@
     <Navbar {profile} />
 
     <main class="mx-auto max-w-[1200px] px-6 py-16 md:py-24">
-        <Link href="/" class="inline-flex items-center gap-2 rounded-[6px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-4 py-2.5 text-[14px] font-medium text-[var(--ds-ink)] transition-colors hover:border-[var(--ds-primary)]">
+        <Link href="/" data-pdf-exclude class="inline-flex items-center gap-2 rounded-[6px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-4 py-2.5 text-[14px] font-medium text-[var(--ds-ink)] transition-colors hover:border-[var(--ds-primary)]">
             &lt;- Back to home
         </Link>
 

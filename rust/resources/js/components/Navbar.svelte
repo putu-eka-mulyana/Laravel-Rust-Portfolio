@@ -4,6 +4,7 @@
 
     let { profile } = $props();
     let isLight = $state(false);
+    let downloadingPdf = $state(false);
     let themeTransition;
     let hireButton;
     let flyingButton;
@@ -21,6 +22,8 @@
         let targetX;
         let targetY;
         let directionAnchor;
+        let flightX;
+        let flightY;
 
         function movePointer(event) {
             if (event.pointerType === 'mouse' || event.pointerType === 'pen') {
@@ -34,15 +37,15 @@
                 start = undefined;
                 lastFrame = undefined;
                 flightPaused = false;
+                flightX = undefined;
+                flightY = undefined;
                 frame = requestAnimationFrame(animate);
                 return;
-            }
-            if (lastFrame !== undefined && flightPaused && start !== undefined) {
-                start += time - lastFrame;
             }
             const elapsed = lastFrame === undefined ? 16 : Math.min(time - lastFrame, 64);
             lastFrame = time;
             if (flightPaused) {
+                if (start !== undefined) start += elapsed;
                 frame = requestAnimationFrame(animate);
                 return;
             }
@@ -52,10 +55,14 @@
                 directionAnchor = origin.left;
                 targetX = pointer?.x ?? origin.left + origin.width / 2 - 80;
                 targetY = pointer?.y ?? origin.bottom + 80;
+                flightX = origin.left;
+                flightY = origin.top;
             }
-            const progress = (time - start) / 6000;
-            if (progress >= 1) {
+            const progress = (time - start) / 8750;
+            if (time - start >= 11000) {
                 isFlying = false;
+                flightX = undefined;
+                flightY = undefined;
                 start = undefined;
                 frame = requestAnimationFrame(animate);
                 return;
@@ -67,11 +74,25 @@
                 const smoothing = 1 - Math.exp(-elapsed / 350);
                 targetX += (target.x - targetX) * smoothing;
                 targetY += (target.y - targetY) * smoothing;
-                const radius = 55;
+                const radius = 200;
                 const angle = Math.PI * 2 * Math.max(0, Math.min(1, (progress - 0.2) / 0.4));
-                const blend = progress < 0.2 ? progress / 0.2 : progress > 0.6 ? (0.8 - progress) / 0.2 : 1;
-                const x = origin.left + (targetX + Math.cos(angle) * radius - origin.width / 2 - origin.left) * blend;
-                const y = origin.top + (targetY + Math.sin(angle) * radius - origin.height / 2 - origin.top) * blend;
+                const phase = Math.min(1, (time - start) / 1000, (7000 - (time - start)) / 1000);
+                const blend = Math.max(0, phase) ** 2 * (3 - 2 * Math.max(0, phase));
+                const desiredX = origin.left + (targetX + Math.cos(angle) * radius - origin.width / 2 - origin.left) * blend;
+                const desiredY = origin.top + (targetY + Math.sin(angle) * radius - origin.height / 2 - origin.top) * blend;
+                const remaining = 7000 - (time - start);
+                const movement = 1 - Math.exp(-elapsed / Math.max(10, Math.min(180, remaining / 4)));
+                const x = flightX === undefined ? desiredX : flightX + (desiredX - flightX) * movement;
+                const y = flightY === undefined ? desiredY : flightY + (desiredY - flightY) * movement;
+                const nearPointer = (left, top) => pointer
+                    && pointer.x >= left - 140 && pointer.x <= left + origin.width + 140
+                    && pointer.y >= top - 65 && pointer.y <= top + origin.height + 65;
+                if (flightX !== undefined && (nearPointer(flightX, flightY) || nearPointer(x, y))) {
+                    frame = requestAnimationFrame(animate);
+                    return;
+                }
+                flightX = x;
+                flightY = y;
                 if (Math.abs(x - directionAnchor) > 14) {
                     facingRight = x > directionAnchor;
                     flyingButton.classList.toggle('flying-right', facingRight);
@@ -95,6 +116,19 @@
         document.documentElement.classList.toggle('light', isLight);
         return startFlight();
     });
+
+    async function downloadPdf() {
+        downloadingPdf = true;
+        try {
+            const { downloadPagePdf } = await import('../download-pdf.js');
+            await downloadPagePdf();
+        } catch (error) {
+            console.error('PDF download failed:', error);
+            window.alert('Unable to generate the PDF. Please try again.');
+        } finally {
+            downloadingPdf = false;
+        }
+    }
 
     function toggleTheme() {
         const applyTheme = () => {
@@ -120,15 +154,19 @@
 </script>
 
 <header
+    data-pdf-exclude
     class="sticky top-0 z-50 border-b border-[var(--ds-hairline)] bg-[var(--ds-canvas)]"
 >
     <div class="mx-auto flex min-h-16 max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-3">
-        <Link
-            href="/"
-            class="text-[14px] font-medium tracking-tight text-[var(--ds-ink-strong)] hover:text-[var(--ds-primary)]"
-        >
-            {profile.name}
-        </Link>
+        <div class="flex min-w-0 flex-col">
+            <Link
+                href="/"
+                class="text-[14px] font-medium tracking-tight text-[var(--ds-ink-strong)] hover:text-[var(--ds-primary)]"
+            >
+                {profile.name}
+            </Link>
+            <span class="navbar-role" title={profile.role}>{profile.role}</span>
+        </div>
 
         <nav class="flex flex-wrap items-center gap-2 sm:gap-3" aria-label="Primary actions">
             <button
@@ -145,15 +183,29 @@
                 {/if}
             </button>
 
-            <a
-                href={profile.cvUrl}
-                download
-                aria-label="Download PDF"
-                title="Download PDF"
-                class="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] text-[var(--ds-ink)] transition-colors hover:border-[var(--ds-primary)]"
+            {#if profile.linkedinUrl}
+                <a
+                    href={profile.linkedinUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label="Open LinkedIn profile"
+                    title="LinkedIn"
+                    class="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] text-[var(--ds-ink)] transition-colors hover:border-[var(--ds-primary)]"
+                >
+                    <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 8.5A1.5 1.5 0 1 0 6.5 5.5a1.5 1.5 0 0 0 0 3ZM5 9.75h3v9.25H5V9.75Zm5 0h2.87v1.26h.04c.4-.76 1.37-1.56 2.82-1.56 3.02 0 3.58 1.99 3.58 4.58V19h-3v-4.4c0-1.05-.02-2.4-1.47-2.4-1.47 0-1.69 1.15-1.69 2.32V19h-3V9.75Z" /></svg>
+                </a>
+            {/if}
+
+            <button
+                type="button"
+                onclick={downloadPdf}
+                disabled={downloadingPdf}
+                aria-label={downloadingPdf ? 'Preparing PDF' : 'Download PDF'}
+                title={downloadingPdf ? 'Preparing PDF' : 'Download PDF'}
+                class="inline-flex h-11 w-11 items-center justify-center rounded-[6px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] text-[var(--ds-ink)] transition-colors hover:border-[var(--ds-primary)] disabled:cursor-wait disabled:opacity-60"
             >
                 <svg aria-hidden="true" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3" /></svg>
-            </a>
+            </button>
 
             <a
                 href={`mailto:${profile.email}`}
@@ -168,7 +220,7 @@
     </div>
 </header>
 
-<a bind:this={flyingButton} href={`mailto:${profile.email}`} class:visible={isFlying} class="flying-hire" onpointerenter={() => flightPaused = true} onpointerleave={() => flightPaused = false} onfocus={() => flightPaused = true} onblur={() => flightPaused = false}>
+<a bind:this={flyingButton} href={`mailto:${profile.email}`} data-pdf-exclude class:visible={isFlying} class="flying-hire" onpointerenter={() => flightPaused = true} onpointerleave={() => flightPaused = false} onfocus={() => flightPaused = true} onblur={() => flightPaused = false}>
     <svg class="flying-bird" viewBox="0 0 76 52" fill="none" aria-hidden="true">
         <path d="M64 24 76 26" stroke="currentColor" stroke-width="1.5" />
         <path d="M19 30 6 24l7 12-8 6 16-2" fill="currentColor" />
@@ -203,10 +255,18 @@
         font-weight: 500;
         line-height: 1;
         visibility: hidden;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 300ms ease, visibility 0s linear 300ms;
         will-change: transform;
     }
 
-    .flying-hire.visible { visibility: visible; }
+    .flying-hire.visible {
+        visibility: visible;
+        opacity: 1;
+        pointer-events: auto;
+        transition: opacity 300ms ease;
+    }
 
     .flying-bird {
         position: absolute;

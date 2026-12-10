@@ -105,6 +105,7 @@ pub fn validate_profile(input: &Value) -> Result<Value, AdminDataError> {
             ("email", 180, true),
             ("photo", 255, true),
             ("cvUrl", 255, true),
+            ("linkedinUrl", 500, false),
         ],
         &[],
     )?;

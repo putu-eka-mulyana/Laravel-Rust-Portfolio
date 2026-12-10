@@ -133,7 +133,7 @@ pub fn load_from_connection(db: &Connection) -> SqlResult<Value> {
             },
         )
         .optional()?
-        .unwrap_or_else(|| json!({"name":"","role":"","motto":"","email":"","photo":"","cvUrl":""}));
+        .unwrap_or_else(|| json!({"name":"","role":"","motto":"","email":"","photo":"","cvUrl":"","linkedinUrl":""}));
     let mut skills = json!({"used_at_work": [], "unused": []});
     let mut statement = db.prepare("SELECT id,name,slug,has_link,skill_group,embed_order_is_null,fields,extras FROM skills WHERE skill_group IS NOT NULL ORDER BY position,id")?;
     let mut rows = statement.query([])?;

@@ -7,7 +7,7 @@
     let statusMessage = $state('');
 
     // Profile state
-    let profileForm = $state({ ...profile });
+    let profileForm = $state({ linkedinUrl: '', ...profile });
 
     // Skills state
     let usedAtWork = $state(skills.used_at_work.map((item) => ({ ...item, original_name: item.name })));
@@ -69,7 +69,7 @@
 
     function saveProfile(event) {
         event.preventDefault();
-        router.put('/admin/profile', profileForm, {
+        router.put('/admin/profile', { ...profileForm, linkedinUrl: profileForm.linkedinUrl ?? '' }, {
             preserveScroll: true,
             onSuccess: () => notify('Profile saved.'),
         });
@@ -384,6 +384,10 @@
                     <div>
                         <label class="block text-[13px] font-medium">Role</label>
                         <input type="text" bind:value={profileForm.role} required class="mt-1.5 h-10 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-3.5 text-[14px] outline-none focus:border-[var(--ds-primary)]" />
+                    </div>
+                    <div>
+                        <label class="block text-[13px] font-medium">LinkedIn URL</label>
+                        <input type="url" bind:value={profileForm.linkedinUrl} placeholder="https://www.linkedin.com/in/..." class="mt-1.5 h-10 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-3.5 text-[14px] outline-none focus:border-[var(--ds-primary)]" />
                     </div>
                     <div>
                         <label class="block text-[13px] font-medium">Email</label>

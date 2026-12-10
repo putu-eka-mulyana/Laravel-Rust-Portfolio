@@ -43,6 +43,15 @@
             </div>
             <div class="hero-portrait">
                 <img src={profile.photo} alt={profile.name} />
+                <svg class="hero-portrait-frame" viewBox="0 0 360 360" aria-hidden="true">
+                    <defs>
+                        <path id="portrait-caption-arc" d="M 28.6 250.6 A 167 167 0 0 0 331.4 250.6" />
+                    </defs>
+                    <path d="M 33 243.1 A 160 160 0 0 0 327 243.1" fill="none" stroke="rgb(0 217 146 / 0.45)" stroke-width="32" />
+                    <text fill="#fff" font-size="20" font-weight="700" letter-spacing="1">
+                        <textPath href="#portrait-caption-arc" startOffset="50%" text-anchor="middle">{profile.role}</textPath>
+                    </text>
+                </svg>
             </div>
         </section>
 
@@ -56,10 +65,10 @@
                         <h3>{group.title}</h3>
                         <p>{group.description}</p>
                         <div class="skill-list">
-                            {#each group.items as skill}
+                            {#each group.items as skill, index}
                                 {#if skill.hasLink && skill.slug}
                                     <Link href={`/view/${skill.slug}`} class="skill-chip skill-chip-link">
-                                        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" /></svg>
+                                        <svg class="skill-lamp" style={`--skill-delay: ${index * 350}ms`} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" /></svg>
                                         {skill.name}
                                     </Link>
                                 {:else}
@@ -107,6 +116,18 @@
     </main>
 
     <footer class="portfolio-footer">
-        <div><span>{profile.name}</span></div>
+        <div>
+            <div class="footer-identity">
+                <div class="footer-name-row">
+                    <span class="text-[14px] font-medium tracking-tight text-[var(--ds-ink-strong)]">{profile.name}</span>
+                    {#if profile.linkedinUrl}
+                        <a href={profile.linkedinUrl} target="_blank" rel="noreferrer" aria-label="Open LinkedIn profile" title="LinkedIn">
+                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor"><path d="M6.5 8.5A1.5 1.5 0 1 0 6.5 5.5a1.5 1.5 0 0 0 0 3ZM5 9.75h3v9.25H5V9.75Zm5 0h2.87v1.26h.04c.4-.76 1.37-1.56 2.82-1.56 3.02 0 3.58 1.99 3.58 4.58V19h-3v-4.4c0-1.05-.02-2.4-1.47-2.4-1.47 0-1.69 1.15-1.69 2.32V19h-3V9.75Z" /></svg>
+                        </a>
+                    {/if}
+                </div>
+                <span class="footer-role">{profile.role}</span>
+            </div>
+        </div>
     </footer>
 </div>
