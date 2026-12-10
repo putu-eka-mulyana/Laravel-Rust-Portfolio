@@ -22,10 +22,60 @@ Personal portfolio built with Laravel for Rust, Inertia, and Svelte 5.
 npm ci --prefix rust
 npm run build
 cd rust
+npm run start:ssr
+# In a separate terminal, from rust/:
 cargo run -- serve
 ```
 
 Admin login uses `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` from `rust/.env`.
+
+## Production deployment
+
+Build the Rust binary and both frontend bundles from `rust/`:
+
+```bash
+npm ci
+npm run build
+cargo build --release
+```
+
+Deploy the full repository layout, including `rust/public/`, `rust/resources/views/`,
+`rust/bootstrap/ssr/`, and the production Node dependencies in `rust/node_modules/`.
+Run commands from `rust/`; the application reads the SQLite database and uploaded
+files from `../database/` and `../storage/`. Put both directories on persistent
+storage and migrate the existing database and uploads before switching traffic.
+SQLite requires a single server with reliable local persistent storage.
+
+Set production environment variables securely:
+
+```ini
+APP_ENV=production
+APP_DEBUG=false
+APP_URL=https://your-domain.example
+APP_KEY=base64:your-unique-production-key
+ADMIN_EMAIL=your-admin-email
+ADMIN_PASSWORD_HASH='your-bcrypt-password-hash'
+DATABASE_URL=sqlite://../database/database.sqlite
+INERTIA_SSR=true
+SERVER_HOST=127.0.0.1
+SERVER_PORT=8000
+```
+
+Generate a unique key with `target/release/laravel-rust-skeleton key:generate --show`.
+Set a unique bcrypt hash for the administrator password; quote hashes in `.env`
+files so `$` characters are not expanded. Do not reuse local credentials. Run
+`target/release/laravel-rust-skeleton migrate --force` once per deployment.
+
+Run `npm run start:ssr` and `target/release/laravel-rust-skeleton serve` as
+separate supervised processes, starting SSR first. Restart both after each
+deployment. Keep port 13714 private; expose the Rust server through an HTTPS
+reverse proxy and configure trusted proxies for the actual proxy network.
+The framework falls back to client rendering if SSR is unavailable, so monitor
+both processes and check that the initial HTML contains page content.
+
+The server, domain, HTTPS proxy, production secrets, process supervisor, backup
+policy, and persistent volumes must be configured on the deployment host. Do not
+deploy the local `.env` or expose the database and uploads as build artifacts.
 
 ## Verification
 

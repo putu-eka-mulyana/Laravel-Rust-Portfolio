@@ -717,6 +717,7 @@
 
                         <div>
                             <label class="block text-[13px] font-medium">Embed HTML Code</label>
+                            <p class="mt-1 text-[13px] text-[var(--ds-muted)]">For Mermaid diagrams, use <code>&lt;pre class="mermaid"&gt;...&lt;/pre&gt;</code>.</p>
                             <textarea rows="10" bind:value={viewForm.embedHtml} required class="font-mono-code mt-1 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] p-3.5 text-[13px]"></textarea>
                         </div>
 

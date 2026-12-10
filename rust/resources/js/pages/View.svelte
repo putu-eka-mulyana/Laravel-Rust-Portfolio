@@ -1,6 +1,30 @@
 <script>
     import { Link } from '@inertiajs/svelte';
     import Navbar from '../components/Navbar.svelte';
+    import { tick } from 'svelte';
+
+    let embedContainer;
+    let renderVersion = 0;
+
+    $effect(() => {
+        item.embedHtml;
+        const version = ++renderVersion;
+        let cancelled = false;
+
+        async function renderDiagrams() {
+            await tick();
+            const diagrams = embedContainer?.querySelectorAll('pre.mermaid, div.mermaid');
+            if (!diagrams?.length) return;
+
+            const { default: mermaid } = await import('mermaid');
+            if (cancelled || version !== renderVersion) return;
+            mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
+            await mermaid.run({ nodes: diagrams, suppressErrors: true });
+        }
+
+        renderDiagrams();
+        return () => { cancelled = true; };
+    });
 
     let { profile, item } = $props();
 </script>
@@ -33,7 +57,7 @@
             {/if}
         </header>
 
-        <section class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
+        <section bind:this={embedContainer} class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
             {@html item.embedHtml}
         </section>
     </main>

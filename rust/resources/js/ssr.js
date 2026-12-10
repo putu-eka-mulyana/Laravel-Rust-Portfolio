@@ -13,4 +13,5 @@ createServer((page) =>
             return render(App, { props });
         },
     }),
+    { host: '127.0.0.1' },
 );
