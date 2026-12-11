@@ -50,6 +50,26 @@ fn skill_and_company_use_relevant_embeds_and_custom_order() {
 }
 
 #[test]
+fn explicit_link_limits_embed_to_its_portfolio_even_when_skills_match() {
+    let db = fixture();
+    db.execute_batch(r#"
+        INSERT INTO portfolios VALUES (2,'beta','Beta','Developer','2025','Beta summary',NULL,1,0,0,'["slug","company","role","period","summary","skills","embed_order"]','{}');
+        INSERT INTO portfolio_skill VALUES (2,0,'Rust');
+        UPDATE embeds SET extras='{"portfolioKey":"portfolio-2"}' WHERE view_key='one';
+    "#).unwrap();
+    let data = load_from_connection(&db).unwrap();
+    let acme = company_item(&data, "acme", Some("0")).unwrap();
+    let beta = company_item(&data, "beta", Some("1")).unwrap();
+    let acme_html = acme["embedHtml"].as_str().unwrap();
+    let beta_html = beta["embedHtml"].as_str().unwrap();
+    assert!(!acme_html.contains("<p>first</p>"));
+    assert!(acme_html.contains("<p>second</p>"));
+    assert!(beta_html.contains("<p>first</p>"));
+    assert!(beta_html.contains("<p>second</p>"));
+    assert!(skill_item(&data, "rust").unwrap()["embedHtml"].as_str().unwrap().contains("<p>first</p>"));
+}
+
+#[test]
 fn missing_tables_return_an_error_instead_of_empty_portfolio() {
     let db = Connection::open_in_memory().unwrap();
     assert!(load_from_connection(&db).is_err());

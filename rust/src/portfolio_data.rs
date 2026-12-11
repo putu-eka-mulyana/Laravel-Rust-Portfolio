@@ -177,6 +177,7 @@ pub fn load_from_connection(db: &Connection) -> SqlResult<Value> {
                 ("hasLink", 6, true),
             ],
         )?;
+        item.entry("portfolioKey").or_insert_with(|| json!(format!("portfolio-{id}")));
         restore_list(
             db,
             &mut item,
@@ -249,13 +250,16 @@ fn strings(value: &Value, key: &str) -> Vec<String> {
 fn slug(value: &str) -> String {
     value.slug()
 }
-fn relevant(data: &Value, targets: &[String], order: &[String]) -> Vec<Value> {
+fn relevant(data: &Value, targets: &[String], order: &[String], portfolio_key: Option<&str>) -> Vec<Value> {
     let mut result = Vec::new();
     for key in strings(data, "_view_order") {
         let view = &data["views"][&key];
-        if strings(view, "skills")
-            .iter()
-            .any(|skill| targets.iter().any(|target| skill.eq_ignore_ascii_case(target)))
+        let linked = text(view, "portfolioKey");
+        if (portfolio_key.is_some() && !linked.is_empty() && Some(linked) == portfolio_key)
+            || ((portfolio_key.is_none() || linked.is_empty())
+                && strings(view, "skills")
+                    .iter()
+                    .any(|skill| targets.iter().any(|target| skill.eq_ignore_ascii_case(target))))
         {
             let mut view = view.clone();
             view["slug"] = json!(key);
@@ -296,7 +300,7 @@ pub fn home_data(mut data: Value) -> Value {
             } else {
                 text(skill, "slug").to_owned()
             };
-            let has_link = !relevant(&data, &[name.to_owned()], &[]).is_empty();
+            let has_link = !relevant(&data, &[name.to_owned()], &[], None).is_empty();
             data["skills"][group][index]["slug"] = json!(key);
             data["skills"][group][index]["hasLink"] = json!(has_link);
         }
@@ -321,6 +325,7 @@ pub fn skill_item(data: &Value, key: &str) -> Option<Value> {
         data,
         &targets,
         &skill.map(|s| strings(s, "embed_order")).unwrap_or_default(),
+        None,
     );
     if skill.is_none() && embeds.is_empty() {
         return None;
@@ -363,7 +368,7 @@ pub fn company_item(data: &Value, key: &str, entry: Option<&str>) -> Option<Valu
         .into_iter()
         .filter(|s| !s.is_empty() && s != "0")
         .collect();
-    let html = combine(&relevant(data, &targets, &strings(portfolio, "embed_order")));
+    let html = combine(&relevant(data, &targets, &strings(portfolio, "embed_order"), Some(text(portfolio, "portfolioKey"))));
     let name = text(portfolio, "company");
     Some(
         json!({"slug":key,"category":"Company","title":if name.is_empty(){key}else{name},"subtitle":format!("{} · {}",text(portfolio,"role"),text(portfolio,"period")),"company":name,"role":text(portfolio,"role"),"skills":targets,"embedHtml":if html.is_empty(){format!("<div class=\"embed-article\"><p>{}</p></div>",escape(text(portfolio,"summary")))}else{html}}),

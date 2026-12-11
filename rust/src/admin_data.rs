@@ -160,6 +160,7 @@ pub fn validate_portfolios(input: &Value) -> Result<Vec<Value>, AdminDataError> 
                     ("period", 80, true),
                     ("summary", 500, true),
                     ("slug", 120, false),
+                    ("portfolioKey", 120, false),
                 ],
                 &[("skills", 80), ("embed_order", 180)],
             )
@@ -174,6 +175,7 @@ pub fn validate_view(input: &Value) -> Result<Value, AdminDataError> {
             ("original_slug", 180, false),
             ("title", 180, true),
             ("subtitle", 300, true),
+            ("portfolioKey", 120, false),
         ],
         &[("skills", 80)],
     )?;
@@ -426,7 +428,24 @@ pub fn save_view(conn: &mut Connection, input: &Value) -> Result<(), AdminDataEr
     } else {
         None
     };
+    if let Some(portfolio_key) = val(&v, "portfolioKey").filter(|key| !key.is_empty()) {
+        let exists: bool = tx.query_row(
+            "SELECT EXISTS(SELECT 1 FROM portfolios WHERE COALESCE(json_extract(extras, '$.portfolioKey'), 'portfolio-' || id) = ?1)",
+            [portfolio_key],
+            |row| row.get(0),
+        )?;
+        if !exists {
+            return Err(invalid("portfolioKey"));
+        }
+    }
     if let Some((id, old_fields, extras)) = existing {
+        let mut extras: Value = serde_json::from_str(&extras).map_err(|e| invalid(&e.to_string()))?;
+        if extras.as_array().is_some_and(Vec::is_empty) {
+            extras = json!({});
+        }
+        if let Some(portfolio_key) = v.get("portfolioKey") {
+            extras["portfolioKey"] = portfolio_key.clone();
+        }
         let mut names: Vec<String> = serde_json::from_str(&old_fields).map_err(|e| invalid(&e.to_string()))?;
         for name in ["title", "subtitle", "embedHtml", "slug"] {
             if !names.iter().any(|n| n == name) {
@@ -436,7 +455,7 @@ pub fn save_view(conn: &mut Connection, input: &Value) -> Result<(), AdminDataEr
         if v.get("skills").is_some() && !names.iter().any(|n| n == "skills") {
             names.push("skills".into());
         }
-        tx.execute("UPDATE embeds SET view_key=?1,slug=?1,title=?2,subtitle=?3,embed_html=?4,skills_is_null=CASE WHEN ?5 THEN ?6 ELSE skills_is_null END,fields=?7,extras=?8 WHERE id=?9",params![key,val(&v,"title"),val(&v,"subtitle"),val(&v,"embedHtml"),v.get("skills").is_some(),null(&v,"skills"),serde_json::to_string(&names).unwrap(),extras,id])?;
+        tx.execute("UPDATE embeds SET view_key=?1,slug=?1,title=?2,subtitle=?3,embed_html=?4,skills_is_null=CASE WHEN ?5 THEN ?6 ELSE skills_is_null END,fields=?7,extras=?8 WHERE id=?9",params![key,val(&v,"title"),val(&v,"subtitle"),val(&v,"embedHtml"),v.get("skills").is_some(),null(&v,"skills"),serde_json::to_string(&names).unwrap(),serde_json::to_string(&extras).unwrap(),id])?;
         if v.get("skills").is_some() {
             tx.execute("DELETE FROM embed_skill WHERE embed_id=?1", [id])?;
             put_relations(&tx, "embed_skill", "embed_id", id, &v)?;

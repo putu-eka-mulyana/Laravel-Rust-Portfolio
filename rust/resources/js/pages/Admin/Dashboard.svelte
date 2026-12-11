@@ -121,7 +121,10 @@
             { portfolios: portfolioList },
             {
                 preserveScroll: true,
-                onSuccess: () => notify('Portfolios saved.'),
+                onSuccess: (page) => {
+                    portfolioList = page.props.portfolios.map((item) => ({ ...item }));
+                    notify('Portfolios saved.');
+                },
             },
         );
     }
@@ -129,7 +132,7 @@
         const skillNames = new Set((portfolio.skills ?? [portfolio.name]).map((skill) => skill.toLowerCase()));
         const order = portfolio.embed_order ?? [];
         return Object.entries(viewsMap)
-            .filter(([, view]) => (view.skills ?? []).some((skill) => skillNames.has(skill.toLowerCase())))
+            .filter(([, view]) => view.portfolioKey ? view.portfolioKey === portfolio.portfolioKey : (view.skills ?? []).some((skill) => skillNames.has(skill.toLowerCase())))
             .sort(([slugA, a], [slugB, b]) => {
                 const aIndex = order.indexOf(slugA);
                 const bIndex = order.indexOf(slugB);
@@ -671,14 +674,13 @@
 
                         {#if portfolioList.length > 0}
                             <div>
-                                <label class="block text-[13px] font-medium">Link from Portfolio (optional)</label>
+                                <label for="embed-portfolio" class="block text-[13px] font-medium">Link from Portfolio (optional)</label>
                                 <select
+                                    id="embed-portfolio"
+                                    value={viewForm.portfolioKey ?? ''}
                                     onchange={(e) => {
-                                        const idx = e.currentTarget.value;
-                                        if (idx === '') {
-                                            return;
-                                        }
-                                        const p = portfolioList[Number(idx)];
+                                        viewForm.portfolioKey = e.currentTarget.value;
+                                        const p = portfolioList.find((item) => item.portfolioKey === viewForm.portfolioKey);
                                         if (p) {
                                             if (!viewForm.title) {
                                                 viewForm.title = p.company;
@@ -690,9 +692,9 @@
                                     }}
                                     class="mt-1 h-9 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-3 text-[14px]"
                                 >
-                                    <option value="">-- Select portfolio to auto-fill --</option>
-                                    {#each portfolioList as p, idx}
-                                        <option value={idx}>{p.company} — {p.role}</option>
+                                    <option value="">-- No portfolio --</option>
+                                    {#each portfolioList.filter((p) => p.portfolioKey) as p}
+                                        <option value={p.portfolioKey}>{p.company} — {p.role}</option>
                                     {/each}
                                 </select>
                             </div>
