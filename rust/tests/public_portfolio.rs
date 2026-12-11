@@ -66,7 +66,12 @@ fn explicit_link_limits_embed_to_its_portfolio_even_when_skills_match() {
     assert!(acme_html.contains("<p>second</p>"));
     assert!(beta_html.contains("<p>first</p>"));
     assert!(beta_html.contains("<p>second</p>"));
-    assert!(skill_item(&data, "rust").unwrap()["embedHtml"].as_str().unwrap().contains("<p>first</p>"));
+    assert!(
+        skill_item(&data, "rust").unwrap()["embedHtml"]
+            .as_str()
+            .unwrap()
+            .contains("<p>first</p>")
+    );
 }
 
 #[test]

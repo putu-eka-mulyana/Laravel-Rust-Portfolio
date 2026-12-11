@@ -177,7 +177,8 @@ pub fn load_from_connection(db: &Connection) -> SqlResult<Value> {
                 ("hasLink", 6, true),
             ],
         )?;
-        item.entry("portfolioKey").or_insert_with(|| json!(format!("portfolio-{id}")));
+        item.entry("portfolioKey")
+            .or_insert_with(|| json!(format!("portfolio-{id}")));
         restore_list(
             db,
             &mut item,
@@ -368,7 +369,12 @@ pub fn company_item(data: &Value, key: &str, entry: Option<&str>) -> Option<Valu
         .into_iter()
         .filter(|s| !s.is_empty() && s != "0")
         .collect();
-    let html = combine(&relevant(data, &targets, &strings(portfolio, "embed_order"), Some(text(portfolio, "portfolioKey"))));
+    let html = combine(&relevant(
+        data,
+        &targets,
+        &strings(portfolio, "embed_order"),
+        Some(text(portfolio, "portfolioKey")),
+    ));
     let name = text(portfolio, "company");
     Some(
         json!({"slug":key,"category":"Company","title":if name.is_empty(){key}else{name},"subtitle":format!("{} · {}",text(portfolio,"role"),text(portfolio,"period")),"company":name,"role":text(portfolio,"role"),"skills":targets,"embedHtml":if html.is_empty(){format!("<div class=\"embed-article\"><p>{}</p></div>",escape(text(portfolio,"summary")))}else{html}}),

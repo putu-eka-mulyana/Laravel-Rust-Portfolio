@@ -22,29 +22,56 @@ fn database() -> Connection {
 #[test]
 fn portfolio_link_survives_updates_and_can_be_cleared() {
     let mut db = database();
-    update_portfolios(&mut db, &json!({"portfolios":[{"company":"Acme","role":"Engineer","period":"2024","summary":"Work","skills":[]}]})).unwrap();
+    update_portfolios(
+        &mut db,
+        &json!({"portfolios":[{"company":"Acme","role":"Engineer","period":"2024","summary":"Work","skills":[]}]}),
+    )
+    .unwrap();
     let data = crate::portfolio_data::load_from_connection(&db).unwrap();
     let key = data["portfolios"][0]["portfolioKey"].clone();
-    save_view(&mut db, &json!({"title":"Project","subtitle":"Details","embedHtml":"<p>project</p>","skills":[],"portfolioKey":key})).unwrap();
+    save_view(
+        &mut db,
+        &json!({"title":"Project","subtitle":"Details","embedHtml":"<p>project</p>","skills":[],"portfolioKey":key}),
+    )
+    .unwrap();
     let data = crate::portfolio_data::load_from_connection(&db).unwrap();
     assert_eq!(data["views"]["project"]["portfolioKey"], key);
-    assert!(crate::portfolio_data::company_item(&data, "acme", Some("0")).unwrap()["embedHtml"].as_str().unwrap().contains("project"));
+    assert!(
+        crate::portfolio_data::company_item(&data, "acme", Some("0")).unwrap()["embedHtml"]
+            .as_str()
+            .unwrap()
+            .contains("project")
+    );
     update_portfolios(&mut db, &json!({"portfolios": data["portfolios"]})).unwrap();
     let data = crate::portfolio_data::load_from_connection(&db).unwrap();
     assert_eq!(data["portfolios"][0]["portfolioKey"], key);
-    assert!(crate::portfolio_data::company_item(&data, "acme", Some("0")).unwrap()["embedHtml"].as_str().unwrap().contains("project"));
+    assert!(
+        crate::portfolio_data::company_item(&data, "acme", Some("0")).unwrap()["embedHtml"]
+            .as_str()
+            .unwrap()
+            .contains("project")
+    );
     save_view(&mut db, &json!({"original_slug":"project","title":"Project","subtitle":"Details","embedHtml":"<p>project</p>","skills":[],"portfolioKey":""})).unwrap();
     let data = crate::portfolio_data::load_from_connection(&db).unwrap();
-    assert!(!crate::portfolio_data::company_item(&data, "acme", Some("0")).unwrap()["embedHtml"].as_str().unwrap().contains("project"));
+    assert!(
+        !crate::portfolio_data::company_item(&data, "acme", Some("0")).unwrap()["embedHtml"]
+            .as_str()
+            .unwrap()
+            .contains("project")
+    );
 }
 
 #[test]
 fn changing_link_moves_embed_to_selected_portfolio() {
     let mut db = database();
-    update_portfolios(&mut db, &json!({"portfolios":[
-        {"company":"Acme","role":"Engineer","period":"2024","summary":"Acme work","skills":[]},
-        {"company":"Beta","role":"Developer","period":"2025","summary":"Beta work","skills":[]}
-    ]})).unwrap();
+    update_portfolios(
+        &mut db,
+        &json!({"portfolios":[
+            {"company":"Acme","role":"Engineer","period":"2024","summary":"Acme work","skills":[]},
+            {"company":"Beta","role":"Developer","period":"2025","summary":"Beta work","skills":[]}
+        ]}),
+    )
+    .unwrap();
     let data = crate::portfolio_data::load_from_connection(&db).unwrap();
     let acme = &data["portfolios"][0]["portfolioKey"];
     let beta = &data["portfolios"][1]["portfolioKey"];
@@ -62,8 +89,15 @@ fn changing_link_moves_embed_to_selected_portfolio() {
 #[test]
 fn nonexistent_portfolio_link_is_rejected_without_changing_embed() {
     let mut db = database();
-    save_view(&mut db, &json!({"title":"Project","subtitle":"Details","embedHtml":"<p>original</p>","skills":[]})).unwrap();
-    let result = save_view(&mut db, &json!({"original_slug":"project","title":"Project","subtitle":"Details","embedHtml":"<p>modified</p>","skills":[],"portfolioKey":"missing"}));
+    save_view(
+        &mut db,
+        &json!({"title":"Project","subtitle":"Details","embedHtml":"<p>original</p>","skills":[]}),
+    )
+    .unwrap();
+    let result = save_view(
+        &mut db,
+        &json!({"original_slug":"project","title":"Project","subtitle":"Details","embedHtml":"<p>modified</p>","skills":[],"portfolioKey":"missing"}),
+    );
     assert!(matches!(result, Err(AdminDataError::Invalid(field)) if field == "portfolioKey"));
     let data = crate::portfolio_data::load_from_connection(&db).unwrap();
     assert_eq!(data["views"]["project"]["embedHtml"], "<p>original</p>");
