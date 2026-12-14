@@ -27,6 +27,10 @@
                 if (!cancelled && version === renderVersion) diagramStatus = 'idle';
             } catch {
                 if (!cancelled && version === renderVersion) diagramStatus = 'error';
+            } finally {
+                if (!cancelled && version === renderVersion) {
+                    diagrams.forEach((node) => (node.dataset.diagramReady = 'true'));
+                }
             }
         }
 
@@ -66,12 +70,10 @@
                 </div>
             {/if}
 
-            {#if diagramStatus === 'loading'}
-                <p role="status" data-pdf-exclude class="mt-10 text-[14px] text-[var(--ds-body)]">Loading diagrams…</p>
-            {:else if diagramStatus === 'error'}
+            {#if diagramStatus === 'error'}
                 <p role="alert" data-pdf-exclude class="mt-10 text-[14px] text-[var(--ds-body)]">Unable to load diagrams.</p>
             {/if}
-            <section bind:this={embedContainer} class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
+            <section bind:this={embedContainer} aria-busy={diagramStatus === 'loading'} class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
                 {@html item.embedHtml}
             </section>
         </div>

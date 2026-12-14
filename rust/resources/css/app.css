@@ -99,6 +99,24 @@ body {
     border: 1px solid var(--ds-hairline);
     margin: 16px 0;
 }
+
+.embed-article :is(pre, div).mermaid:not([data-diagram-ready]) {
+    position: relative;
+    min-height: 120px;
+    overflow: hidden;
+    color: transparent;
+    user-select: none;
+}
+
+.embed-article :is(pre, div).mermaid:not([data-diagram-ready])::before {
+    content: 'Rendering diagram…';
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    color: var(--ds-body);
+    font-size: 14px;
+}
 .embed-article { min-width: 0; overflow-wrap: anywhere; }
 .embed-article :is(iframe, video, svg) { max-width: 100%; }
 .embed-article table { display: block; max-width: 100%; overflow-x: auto; }
