@@ -470,7 +470,7 @@
                     <h2 class="font-display text-[24px] text-[var(--ds-ink-strong)]">Used at Work</h2>
                     <button
                         type="button"
-                        onclick={() => (usedAtWork = [...usedAtWork, { name: '', embed_order: [] }])}
+                        onclick={() => (usedAtWork = [{ name: '', embed_order: [] }, ...usedAtWork])}
                         class="cursor-pointer rounded-[6px] border border-[var(--ds-hairline)] px-3 py-1.5 text-[13px]"
                     >
                         + Add Skill
@@ -492,7 +492,7 @@
                     <h2 class="font-display text-[24px] text-[var(--ds-ink-strong)]">Unused / Exploring</h2>
                     <button
                         type="button"
-                        onclick={() => (unusedSkills = [...unusedSkills, { name: '', embed_order: [] }])}
+                        onclick={() => (unusedSkills = [{ name: '', embed_order: [] }, ...unusedSkills])}
                         class="cursor-pointer rounded-[6px] border border-[var(--ds-hairline)] px-3 py-1.5 text-[13px]"
                     >
                         + Add Skill
