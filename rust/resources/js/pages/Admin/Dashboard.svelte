@@ -202,6 +202,21 @@
         });
     }
 
+    function deleteImage(img) {
+        if (!window.confirm(`Delete ${img.filename}? Embeds that use this image will show a broken image.`)) {
+            return;
+        }
+        uploadError = '';
+        router.delete(`/admin/uploads/${encodeURIComponent(img.filename)}`, {
+            preserveScroll: true,
+            onSuccess: (page) => {
+                uploadedImages = [...page.props.uploads];
+                notify(`Deleted ${img.filename}`);
+            },
+            onError: () => (uploadError = `Unable to delete ${img.filename}.`),
+        });
+    }
+
     function xsrfToken() {
         const cookie = document.cookie.split('; ').find((item) => item.startsWith('XSRF-TOKEN='));
         return cookie ? decodeURIComponent(cookie.slice('XSRF-TOKEN='.length)) : '';
@@ -771,6 +786,7 @@
                                         <div class="flex shrink-0 gap-2">
                                             <button type="button" onclick={() => copyUrl(img.url)} class="cursor-pointer text-[12px] text-[var(--ds-primary-soft)] hover:underline">Copy</button>
                                             <button type="button" onclick={() => insertImageTag(img.url, img.filename)} class="cursor-pointer text-[12px] text-[var(--ds-primary-soft)] hover:underline">Insert</button>
+                                            <button type="button" onclick={() => deleteImage(img)} aria-label={`Delete ${img.filename}`} class="cursor-pointer text-[12px] text-red-500 hover:underline">Delete</button>
                                         </div>
                                     </div>
                                 {/each}

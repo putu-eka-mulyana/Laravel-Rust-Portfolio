@@ -52,7 +52,7 @@ pub async fn upload(session: Session, request: Request) -> laravel::Result<Respo
 }
 
 pub async fn serve(Params(filename): Params<String>) -> laravel::Result<FileResponse> {
-    if filename.is_empty() || filename == "." || filename == ".." || filename.contains(['/', '\\', '\0']) {
+    if !is_plain_filename(&filename) {
         return Err(laravel::abort(404));
     }
     let path = format!("uploads/{filename}");
@@ -65,6 +65,35 @@ pub async fn serve(Params(filename): Params<String>) -> laravel::Result<FileResp
         )
         .optional()?;
     storage::disk(disk_name.as_deref().unwrap_or("public"))?.response(&path)
+}
+
+pub async fn destroy(session: Session, Params(filename): Params<String>) -> laravel::Result<Redirect> {
+    if session.get::<bool>("admin_authenticated") != Some(true) {
+        return Ok(Redirect::to("/admin"));
+    }
+    if !is_plain_filename(&filename) {
+        return Err(laravel::abort(404));
+    }
+    let path = format!("uploads/{filename}");
+    let connection = crate::admin_data::open_connection()?;
+    let disk_name: String = connection
+        .query_row(
+            "SELECT disk FROM images WHERE path = ?1 ORDER BY id LIMIT 1",
+            [&path],
+            |row| row.get(0),
+        )
+        .optional()?
+        .ok_or_else(|| laravel::abort(404))?;
+    storage::disk(&disk_name)?.delete(&path).await?;
+    connection.execute(
+        "DELETE FROM images WHERE disk = ?1 AND path = ?2",
+        params![disk_name, path],
+    )?;
+    Ok(Redirect::back().with("success", "Image deleted."))
+}
+
+fn is_plain_filename(filename: &str) -> bool {
+    !(filename.is_empty() || filename == "." || filename == ".." || filename.contains(['/', '\\', '\0']))
 }
 
 pub fn list_uploads() -> laravel::Result<Vec<Value>> {

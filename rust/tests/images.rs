@@ -46,6 +46,7 @@ impl Fixture {
             .with_routing(|routing, _| {
                 routing.web(|route| {
                     route.post("/admin/uploads", app::http::handlers::images::upload);
+                    route.delete("/admin/uploads/{filename}", app::http::handlers::images::destroy);
                     route.put("/admin/profile", app::http::handlers::admin_crud::update_profile);
                     route.put("/admin/skills", app::http::handlers::admin_crud::update_skills);
                     route.put("/admin/portfolios", app::http::handlers::admin_crud::update_portfolios);
@@ -103,6 +104,11 @@ async fn admin_actions_redirect_guests_before_validating_input() {
     fixture
         .app
         .get("/admin/portfolios/sample-csv")
+        .await
+        .assert_redirect_to("/admin");
+    fixture
+        .app
+        .delete("/admin/uploads/photo.png")
         .await
         .assert_redirect_to("/admin");
 }
@@ -220,4 +226,60 @@ async fn database_failure_removes_the_stored_upload() {
         std::fs::read_dir(fixture.root.join("other/uploads")).unwrap().count(),
         0
     );
+}
+
+async fn upload_png(fixture: &Fixture, bytes: Vec<u8>) -> String {
+    let response = fixture
+        .app
+        .post("/admin/uploads")
+        .with_session(json!({"admin_authenticated": true}))
+        .header("accept", "application/json")
+        .attach("image", Attachment::from_data(bytes, "photo.png"))
+        .await;
+    response.assert_ok();
+    response.json()["filename"].as_str().unwrap().to_owned()
+}
+
+#[tokio::test]
+async fn deleting_an_upload_removes_its_file_and_record_only() {
+    let fixture = Fixture::new();
+    let keep = upload_png(&fixture, PNG.to_vec()).await;
+    let remove = upload_png(&fixture, [PNG, b"x"].concat()).await;
+    assert_ne!(keep, remove);
+
+    fixture
+        .app
+        .delete(format!("/admin/uploads/{remove}"))
+        .with_session(json!({"admin_authenticated": true}))
+        .await
+        .assert_redirect();
+
+    assert!(!fixture.root.join("other/uploads").join(&remove).exists());
+    assert!(fixture.root.join("other/uploads").join(&keep).exists());
+    fixture.app.get(format!("/uploads/{remove}")).await.assert_status(404);
+    fixture.app.get(format!("/uploads/{keep}")).await.assert_ok();
+    let connection = rusqlite::Connection::open(fixture.root.join("test.sqlite")).unwrap();
+    let paths: Vec<String> = connection
+        .prepare("SELECT path FROM images")
+        .unwrap()
+        .query_map([], |row| row.get(0))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(paths, vec![format!("uploads/{keep}")]);
+}
+
+#[tokio::test]
+async fn deleting_an_unknown_upload_returns_not_found() {
+    let fixture = Fixture::new();
+    let keep = upload_png(&fixture, PNG.to_vec()).await;
+
+    fixture
+        .app
+        .delete("/admin/uploads/missing.png")
+        .with_session(json!({"admin_authenticated": true}))
+        .await
+        .assert_status(404);
+
+    assert!(fixture.root.join("other/uploads").join(keep).exists());
 }
