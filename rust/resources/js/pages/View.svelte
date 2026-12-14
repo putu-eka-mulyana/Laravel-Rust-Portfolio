@@ -51,9 +51,11 @@
 
         <header class="mt-10">
             <span class="inline-block rounded-full bg-[var(--ds-primary)] px-3 py-1 text-[12px] font-medium tracking-[1.5px] uppercase text-[var(--ds-on-primary)]">{item.category}</span>
+        </header>
+
+        <div data-pdf-root>
             <h1 class="font-display mt-5 text-[40px] leading-[1.1] tracking-[-1px] font-normal text-[var(--ds-ink-strong)] sm:text-[52px]">{item.title}</h1>
             <p class="mt-3 text-[18px] leading-[1.55] text-[var(--ds-body)]">{item.subtitle}</p>
-
             {#if item.company || item.role || item.skills?.length}
                 <div class="mt-5 flex flex-wrap gap-3 text-[14px] text-[var(--ds-mute)]">
                     {#if item.company}<span class="rounded-full border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] px-3 py-1 text-[var(--ds-ink)]">Company: {item.company}</span>{/if}
@@ -63,15 +65,15 @@
                     {/each}
                 </div>
             {/if}
-        </header>
 
-        {#if diagramStatus === 'loading'}
-            <p role="status" class="mt-10 text-[14px] text-[var(--ds-body)]">Loading diagrams…</p>
-        {:else if diagramStatus === 'error'}
-            <p role="alert" class="mt-10 text-[14px] text-[var(--ds-body)]">Unable to load diagrams.</p>
-        {/if}
-        <section bind:this={embedContainer} class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
-            {@html item.embedHtml}
-        </section>
+            {#if diagramStatus === 'loading'}
+                <p role="status" data-pdf-exclude class="mt-10 text-[14px] text-[var(--ds-body)]">Loading diagrams…</p>
+            {:else if diagramStatus === 'error'}
+                <p role="alert" data-pdf-exclude class="mt-10 text-[14px] text-[var(--ds-body)]">Unable to load diagrams.</p>
+            {/if}
+            <section bind:this={embedContainer} class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
+                {@html item.embedHtml}
+            </section>
+        </div>
     </main>
 </div>

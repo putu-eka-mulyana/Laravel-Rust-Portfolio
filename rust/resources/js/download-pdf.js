@@ -1,4 +1,6 @@
-export async function downloadPagePdf() {
+export async function downloadPagePdf({ selector = null, filename = 'portfolio.pdf' } = {}) {
+    const target = selector ? document.querySelector(selector) : document.body;
+    if (!target) throw new Error(`PDF target not found: ${selector}`);
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
         import('html2canvas-pro'),
         import('jspdf'),
@@ -6,7 +8,8 @@ export async function downloadPagePdf() {
 
     await document.fonts.ready;
     const links = [];
-    const canvas = await html2canvas(document.body, {
+    let pageWidthPx = target.getBoundingClientRect().width;
+    const canvas = await html2canvas(target, {
         backgroundColor: getComputedStyle(document.body).backgroundColor,
         useCORS: true,
         scale: Math.min(window.devicePixelRatio || 1, 2),
@@ -14,7 +17,12 @@ export async function downloadPagePdf() {
         windowHeight: document.documentElement.scrollHeight,
         ignoreElements: (element) => element.matches('[data-pdf-exclude], button, .hero-link, .experience-link, .skill-lamp'),
         onclone: (clonedDocument) => {
-            const body = clonedDocument.body.getBoundingClientRect();
+            const root = selector ? clonedDocument.querySelector(selector) : clonedDocument.body;
+            if (selector) {
+                Object.assign(root.style, { boxSizing: 'content-box', width: `${pageWidthPx}px`, padding: '24px' });
+                pageWidthPx += 48;
+            }
+            const body = root.getBoundingClientRect();
             for (const link of clonedDocument.querySelectorAll('a[href]')) {
                 const url = new URL(link.getAttribute('href'), document.baseURI);
                 if (!['http:', 'https:', 'mailto:', 'tel:'].includes(url.protocol)) continue;
@@ -40,7 +48,7 @@ export async function downloadPagePdf() {
         context.drawImage(canvas, 0, offset, canvas.width, slice.height, 0, 0, canvas.width, slice.height);
         if (offset > 0) pdf.addPage();
         pdf.addImage(slice.toDataURL('image/jpeg', 0.92), 'JPEG', 0, 0, pageWidth, slice.height * pageWidth / canvas.width);
-        const pixelScale = canvas.width / document.body.getBoundingClientRect().width;
+        const pixelScale = canvas.width / pageWidthPx;
         const pageTop = offset / pixelScale;
         const pageBottom = (offset + slice.height) / pixelScale;
         const unitScale = pageWidth * pixelScale / canvas.width;
@@ -53,5 +61,5 @@ export async function downloadPagePdf() {
         }
     }
 
-    pdf.save('portfolio.pdf');
+    pdf.save(filename);
 }

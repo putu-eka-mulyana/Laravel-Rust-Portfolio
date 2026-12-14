@@ -123,7 +123,9 @@
         downloadingPdf = true;
         try {
             const { downloadPagePdf } = await import('../download-pdf.js');
-            await downloadPagePdf();
+            const root = document.querySelector('[data-pdf-root]');
+            const slug = location.pathname.split('/').filter(Boolean).pop() ?? 'portfolio';
+            await downloadPagePdf(root ? { selector: '[data-pdf-root]', filename: `${slug}.pdf` } : {});
         } catch (error) {
             console.error('PDF download failed:', error);
             window.alert('Unable to generate the PDF. Please try again.');
