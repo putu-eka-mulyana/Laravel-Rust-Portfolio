@@ -1,5 +1,6 @@
 use crate::portfolio_data;
 use laravel::http::Download;
+use laravel::prelude::{IntoResponse, Redirect, Response};
 use laravel::session::Session;
 
 fn pdf_escape(value: &str) -> String {
@@ -42,9 +43,9 @@ pub async fn cv() -> laravel::Result<Download> {
     Ok(Download::new("cv-casper-pratama.pdf", pdf).content_type("application/pdf"))
 }
 
-pub async fn sample_csv(session: Session) -> laravel::Result<Download> {
+pub async fn sample_csv(session: Session) -> laravel::Result<Response> {
     if !session.get::<bool>("admin_authenticated").unwrap_or(false) {
-        return Err(laravel::abort(403));
+        return Ok(Redirect::to("/admin").into_response());
     }
-    Ok(Download::new("portfolios-sample.csv", "company,role,period,summary,slug,skills\n\"Nusantara Pay\",\"Senior Backend Engineer\",\"2024 — Present\",\"Built Laravel + Rust payment reconciliation engine.\",fintech-ledger-core,\"Laravel,Rust,PostgreSQL\"\n\"Artha Logistics\",\"Java & Integration Engineer\",\"2022 — 2024\",\"Warehouse synchronization service for 120k+ daily SKU updates.\",enterprise-erp-bridge,\"Java,Docker\"\n").content_type("text/csv; charset=UTF-8"))
+    Ok(Download::new("portfolios-sample.csv", "company,role,period,summary,slug,skills\n\"Nusantara Pay\",\"Senior Backend Engineer\",\"2024 — Present\",\"Built Laravel + Rust payment reconciliation engine.\",fintech-ledger-core,\"Laravel,Rust,PostgreSQL\"\n\"Artha Logistics\",\"Java & Integration Engineer\",\"2022 — 2024\",\"Warehouse synchronization service for 120k+ daily SKU updates.\",enterprise-erp-bridge,\"Java,Docker\"\n").content_type("text/csv; charset=UTF-8").into_response())
 }

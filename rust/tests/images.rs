@@ -46,6 +46,19 @@ impl Fixture {
             .with_routing(|routing, _| {
                 routing.web(|route| {
                     route.post("/admin/uploads", app::http::handlers::images::upload);
+                    route.put("/admin/profile", app::http::handlers::admin_crud::update_profile);
+                    route.put("/admin/skills", app::http::handlers::admin_crud::update_skills);
+                    route.put("/admin/portfolios", app::http::handlers::admin_crud::update_portfolios);
+                    route.put("/admin/views", app::http::handlers::admin_crud::save_view);
+                    route.delete("/admin/views/{slug}", app::http::handlers::admin_crud::delete_view);
+                    route.post(
+                        "/admin/portfolios/import-csv",
+                        app::http::handlers::portfolio_csv::import,
+                    );
+                    route.get(
+                        "/admin/portfolios/sample-csv",
+                        app::http::handlers::downloads::sample_csv,
+                    );
                     route.get("/uploads/{filename}", app::http::handlers::images::serve);
                 });
             })
@@ -68,7 +81,30 @@ async fn uploads_require_the_admin_session_before_validation() {
         .post("/admin/uploads")
         .header("accept", "application/json")
         .await
-        .assert_status(403);
+        .assert_redirect_to("/admin");
+}
+
+#[tokio::test]
+async fn admin_actions_redirect_guests_before_validating_input() {
+    let fixture = Fixture::new();
+    for path in ["/admin/profile", "/admin/skills", "/admin/portfolios", "/admin/views"] {
+        fixture.app.put(path).await.assert_redirect_to("/admin");
+    }
+    fixture
+        .app
+        .delete("/admin/views/test")
+        .await
+        .assert_redirect_to("/admin");
+    fixture
+        .app
+        .post("/admin/portfolios/import-csv")
+        .await
+        .assert_redirect_to("/admin");
+    fixture
+        .app
+        .get("/admin/portfolios/sample-csv")
+        .await
+        .assert_redirect_to("/admin");
 }
 
 #[tokio::test]

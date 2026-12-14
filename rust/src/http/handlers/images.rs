@@ -1,5 +1,6 @@
 use laravel::config::Section;
 use laravel::http::{Json, Request, UploadedFile};
+use laravel::prelude::{IntoResponse, Redirect, Response};
 use laravel::routing::Params;
 use laravel::session::Session;
 use laravel::storage::{self, FileResponse};
@@ -19,8 +20,10 @@ struct ImageUpload {
     image: UploadedFile,
 }
 
-pub async fn upload(session: Session, request: Request) -> laravel::Result<Json<Value>> {
-    laravel::abort_unless(session.get::<bool>("admin_authenticated") == Some(true), 403)?;
+pub async fn upload(session: Session, request: Request) -> laravel::Result<Response> {
+    if session.get::<bool>("admin_authenticated") != Some(true) {
+        return Ok(Redirect::to("/admin").into_response());
+    }
     let image = request.validate::<ImageUpload>().await?.image;
     let config = laravel::config();
     let disk_name = config
@@ -45,9 +48,7 @@ pub async fn upload(session: Session, request: Request) -> laravel::Result<Json<
     }
 
     let filename = path.rsplit('/').next().unwrap_or(&path);
-    Ok(Json(
-        json!({ "filename": filename, "url": format!("/uploads/{filename}") }),
-    ))
+    Ok(Json(json!({ "filename": filename, "url": format!("/uploads/{filename}") })).into_response())
 }
 
 pub async fn serve(Params(filename): Params<String>) -> laravel::Result<FileResponse> {

@@ -46,7 +46,7 @@ fn parse_portfolios(bytes: &[u8]) -> Result<Vec<Value>, csv::Error> {
 
 pub async fn import(session: Session, request: Request) -> laravel::Result<Redirect> {
     if !session.get::<bool>("admin_authenticated").unwrap_or(false) {
-        return Err(laravel::abort(403));
+        return Ok(Redirect::to("/admin"));
     }
     let form = request.validate::<ImportPortfolio>().await?;
     let bytes = form.csv.bytes().await?;

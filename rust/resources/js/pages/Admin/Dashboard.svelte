@@ -230,6 +230,10 @@
                 },
                 body: formData,
             });
+            if (response.redirected && new URL(response.url).pathname === '/admin') {
+                window.location.assign('/admin');
+                return;
+            }
 
             if (!response.ok) {
                 uploadError = 'Upload failed. Ensure the file is an image under 5MB.';
@@ -270,6 +274,10 @@
                 },
                 body: formData,
             });
+            if (response.redirected && new URL(response.url).pathname === '/admin') {
+                window.location.assign('/admin');
+                return;
+            }
 
             if (!response.ok) {
                 uploadError = 'Upload failed. Ensure the file is an image under 5MB.';
