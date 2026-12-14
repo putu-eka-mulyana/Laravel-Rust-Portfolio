@@ -256,12 +256,13 @@ fn relevant(data: &Value, targets: &[String], order: &[String], portfolio_key: O
     for key in strings(data, "_view_order") {
         let view = &data["views"][&key];
         let linked = text(view, "portfolioKey");
-        if (portfolio_key.is_some() && !linked.is_empty() && Some(linked) == portfolio_key)
-            || ((portfolio_key.is_none() || linked.is_empty())
-                && strings(view, "skills")
-                    .iter()
-                    .any(|skill| targets.iter().any(|target| skill.eq_ignore_ascii_case(target))))
-        {
+        let matches = match portfolio_key {
+            Some(portfolio_key) => !linked.is_empty() && linked == portfolio_key,
+            None => strings(view, "skills")
+                .iter()
+                .any(|skill| targets.iter().any(|target| skill.eq_ignore_ascii_case(target))),
+        };
+        if matches {
             let mut view = view.clone();
             view["slug"] = json!(key);
             result.push(view);
@@ -314,6 +315,20 @@ pub fn skill_item(data: &Value, key: &str) -> Option<Value> {
         .iter()
         .flat_map(|group| data["skills"][group].as_array().into_iter().flatten())
         .find(|item| text(item, "slug") == key || slug(text(item, "name")) == key);
+    if skill.is_none()
+        && let Some(view) = data["views"].get(key)
+    {
+        return Some(json!({
+            "slug": key,
+            "category": "Skill",
+            "title": text(view, "title"),
+            "subtitle": text(view, "subtitle"),
+            "company": null,
+            "role": null,
+            "skills": view.get("skills").cloned().unwrap_or_else(|| json!([])),
+            "embedHtml": text(view, "embedHtml"),
+        }));
+    }
     let mut targets = vec![key.to_string()];
     if let Some(name) = skill
         .map(|s| text(s, "name"))

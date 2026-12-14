@@ -132,7 +132,7 @@
         const skillNames = new Set((portfolio.skills ?? [portfolio.name]).map((skill) => skill.toLowerCase()));
         const order = portfolio.embed_order ?? [];
         return Object.entries(viewsMap)
-            .filter(([, view]) => view.portfolioKey ? view.portfolioKey === portfolio.portfolioKey : (view.skills ?? []).some((skill) => skillNames.has(skill.toLowerCase())))
+            .filter(([, view]) => view.portfolioKey && view.portfolioKey === portfolio.portfolioKey)
             .sort(([slugA, a], [slugB, b]) => {
                 const aIndex = order.indexOf(slugA);
                 const bIndex = order.indexOf(slugB);

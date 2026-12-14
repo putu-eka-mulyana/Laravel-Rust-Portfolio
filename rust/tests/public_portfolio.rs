@@ -37,7 +37,10 @@ fn home_preserves_fields_relations_and_derives_links() {
 
 #[test]
 fn skill_and_company_use_relevant_embeds_and_custom_order() {
-    let data = load_from_connection(&fixture()).unwrap();
+    let db = fixture();
+    db.execute_batch(r#"UPDATE embeds SET extras='{"portfolioKey":"portfolio-1"}'"#)
+        .unwrap();
+    let data = load_from_connection(&db).unwrap();
     for item in [
         skill_item(&data, "rust").unwrap(),
         company_item(&data, "acme", Some("0")).unwrap(),
@@ -63,15 +66,31 @@ fn explicit_link_limits_embed_to_its_portfolio_even_when_skills_match() {
     let acme_html = acme["embedHtml"].as_str().unwrap();
     let beta_html = beta["embedHtml"].as_str().unwrap();
     assert!(!acme_html.contains("<p>first</p>"));
-    assert!(acme_html.contains("<p>second</p>"));
+    assert!(!acme_html.contains("<p>second</p>"));
+    assert!(acme_html.contains("&lt;safe&gt;"));
     assert!(beta_html.contains("<p>first</p>"));
-    assert!(beta_html.contains("<p>second</p>"));
+    assert!(!beta_html.contains("<p>second</p>"));
     assert!(
         skill_item(&data, "rust").unwrap()["embedHtml"]
             .as_str()
             .unwrap()
             .contains("<p>first</p>")
     );
+}
+
+#[test]
+fn unlinked_embed_is_served_at_its_own_view_and_on_no_company_page() {
+    let db = fixture();
+    db.execute_batch(r#"
+        INSERT INTO embeds VALUES (3,'solo',NULL,NULL,'Solo',NULL,NULL,NULL,'<p>solo</p>',3,2,0,'["title","embedHtml","order","skills"]','{}');
+        INSERT INTO embed_skill VALUES (3,0,'Rust');
+    "#).unwrap();
+    let data = load_from_connection(&db).unwrap();
+    let view = skill_item(&data, "solo").unwrap();
+    assert!(view["embedHtml"].as_str().unwrap().contains("<p>solo</p>"));
+    assert_eq!(view["title"], "Solo");
+    let acme = company_item(&data, "acme", Some("0")).unwrap();
+    assert!(!acme["embedHtml"].as_str().unwrap().contains("<p>solo</p>"));
 }
 
 #[test]
