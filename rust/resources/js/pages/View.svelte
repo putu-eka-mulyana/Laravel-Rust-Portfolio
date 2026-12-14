@@ -5,10 +5,12 @@
 
     let embedContainer;
     let renderVersion = 0;
+    let diagramStatus = $state('idle');
 
     $effect(() => {
         item.embedHtml;
         const version = ++renderVersion;
+        diagramStatus = 'idle';
         let cancelled = false;
 
         async function renderDiagrams() {
@@ -16,10 +18,16 @@
             const diagrams = embedContainer?.querySelectorAll('pre.mermaid, div.mermaid');
             if (!diagrams?.length) return;
 
-            const { default: mermaid } = await import('mermaid');
-            if (cancelled || version !== renderVersion) return;
-            mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
-            await mermaid.run({ nodes: diagrams, suppressErrors: true });
+            diagramStatus = 'loading';
+            try {
+                const { default: mermaid } = await import('mermaid');
+                if (cancelled || version !== renderVersion) return;
+                mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
+                await mermaid.run({ nodes: diagrams, suppressErrors: true });
+                if (!cancelled && version === renderVersion) diagramStatus = 'idle';
+            } catch {
+                if (!cancelled && version === renderVersion) diagramStatus = 'error';
+            }
         }
 
         renderDiagrams();
@@ -57,6 +65,11 @@
             {/if}
         </header>
 
+        {#if diagramStatus === 'loading'}
+            <p role="status" class="mt-10 text-[14px] text-[var(--ds-body)]">Loading diagrams…</p>
+        {:else if diagramStatus === 'error'}
+            <p role="alert" class="mt-10 text-[14px] text-[var(--ds-body)]">Unable to load diagrams.</p>
+        {/if}
         <section bind:this={embedContainer} class="embed-article mt-10 rounded-[12px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas-soft)] p-6 sm:p-8">
             {@html item.embedHtml}
         </section>
