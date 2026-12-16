@@ -1,4 +1,4 @@
-export async function downloadPagePdf({ selector = null, filename = 'portfolio.pdf' } = {}) {
+export async function downloadPagePdf({ selector = null, filename = 'portfolio.pdf', footerLink = false } = {}) {
     const target = selector ? document.querySelector(selector) : document.body;
     if (!target) throw new Error(`PDF target not found: ${selector}`);
     const [{ default: html2canvas }, { jsPDF }] = await Promise.all([
@@ -18,6 +18,16 @@ export async function downloadPagePdf({ selector = null, filename = 'portfolio.p
         ignoreElements: (element) => element.matches('[data-pdf-exclude], button, .hero-link, .experience-link, .skill-lamp'),
         onclone: (clonedDocument) => {
             const root = selector ? clonedDocument.querySelector(selector) : clonedDocument.body;
+            if (footerLink) {
+                const footer = clonedDocument.createElement('div');
+                const anchor = clonedDocument.createElement('a');
+                anchor.href = location.origin;
+                anchor.textContent = location.host;
+                Object.assign(footer.style, { textAlign: 'center', padding: '24px 0', fontSize: '14px' });
+                Object.assign(anchor.style, { color: 'inherit', textDecoration: 'underline' });
+                footer.append(anchor);
+                root.append(footer);
+            }
             if (selector) {
                 Object.assign(root.style, { boxSizing: 'content-box', width: `${pageWidthPx}px`, padding: '24px' });
                 pageWidthPx += 48;

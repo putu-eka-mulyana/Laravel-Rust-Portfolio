@@ -125,7 +125,7 @@
             const { downloadPagePdf } = await import('../download-pdf.js');
             const root = document.querySelector('[data-pdf-root]');
             const slug = location.pathname.split('/').filter(Boolean).pop() ?? 'portfolio';
-            await downloadPagePdf(root ? { selector: '[data-pdf-root]', filename: `${slug}.pdf` } : {});
+            await downloadPagePdf(root ? { selector: '[data-pdf-root]', filename: `${slug}.pdf` } : { footerLink: location.pathname === '/' });
         } catch (error) {
             console.error('PDF download failed:', error);
             window.alert('Unable to generate the PDF. Please try again.');
