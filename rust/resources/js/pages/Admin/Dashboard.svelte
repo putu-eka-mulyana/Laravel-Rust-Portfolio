@@ -7,7 +7,7 @@
     let statusMessage = $state('');
 
     // Profile state
-    let profileForm = $state({ linkedinUrl: '', ...profile });
+    let profileForm = $state({ linkedinUrl: '', educationInstitution: '', educationDegree: '', educationPeriod: '', ...profile });
 
     // Skills state
     let usedAtWork = $state(skills.used_at_work.map((item) => ({ ...item, original_name: item.name })));
@@ -432,6 +432,20 @@
                                 <input type="file" accept="image/*" onchange={handleProfilePhotoUpload} class="hidden" />
                             </label>
                         </div>
+                    </div>
+                </div>
+                <div class="grid gap-4 md:grid-cols-3">
+                    <div>
+                        <label class="block text-[13px] font-medium">Education: Institution</label>
+                        <input type="text" bind:value={profileForm.educationInstitution} placeholder="University name" class="mt-1.5 h-10 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-3.5 text-[14px] outline-none focus:border-[var(--ds-primary)]" />
+                    </div>
+                    <div>
+                        <label class="block text-[13px] font-medium">Education: Degree</label>
+                        <input type="text" bind:value={profileForm.educationDegree} placeholder="Bachelor of Computer Science" class="mt-1.5 h-10 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-3.5 text-[14px] outline-none focus:border-[var(--ds-primary)]" />
+                    </div>
+                    <div>
+                        <label class="block text-[13px] font-medium">Education: Period</label>
+                        <input type="text" bind:value={profileForm.educationPeriod} placeholder="2014 - 2018" class="mt-1.5 h-10 w-full rounded-[8px] border border-[var(--ds-hairline)] bg-[var(--ds-canvas)] px-3.5 text-[14px] outline-none focus:border-[var(--ds-primary)]" />
                     </div>
                 </div>
                 <div>

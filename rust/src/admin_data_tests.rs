@@ -187,3 +187,26 @@ fn title_slug_rejects_collisions_and_empty_titles() {
     assert_eq!(slug("Café @ Work"), "cafe-at-work");
     assert_eq!(slug("Alice's Project"), "alices-project");
 }
+
+#[test]
+fn profile_keeps_last_education_and_allows_clearing_it() {
+    let mut db = database();
+    let mut profile = json!({
+        "name": "Ada", "role": "Engineer", "motto": "Ship", "email": "ada@example.com",
+        "educationInstitution": "Udayana University",
+        "educationDegree": "Bachelor of Computer Science",
+        "educationPeriod": "2014 - 2018"
+    });
+    update_profile(&mut db, &profile).unwrap();
+    let data = crate::portfolio_data::load_from_connection(&db).unwrap();
+    assert_eq!(data["profile"]["educationInstitution"], "Udayana University");
+    assert_eq!(data["profile"]["educationDegree"], "Bachelor of Computer Science");
+    assert_eq!(data["profile"]["educationPeriod"], "2014 - 2018");
+
+    for key in ["educationInstitution", "educationDegree", "educationPeriod"] {
+        profile[key] = json!("");
+    }
+    update_profile(&mut db, &profile).unwrap();
+    let data = crate::portfolio_data::load_from_connection(&db).unwrap();
+    assert_eq!(data["profile"]["educationInstitution"], "");
+}

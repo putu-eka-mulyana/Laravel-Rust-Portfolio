@@ -113,6 +113,21 @@
                 {/each}
             </div>
         </section>
+        {#if profile.educationInstitution}
+            <section class="portfolio-section education-section" id="education">
+                <div class="section-heading">
+                    <h2>Education</h2>
+                </div>
+                <article class="education-card">
+                    <svg class="education-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3Zm-6 10.18v4L12 21l6-3.82v-4L12 16l-6-2.82Z" /></svg>
+                    <div class="education-body">
+                        {#if profile.educationDegree}<h3>{profile.educationDegree}</h3>{/if}
+                        <p class="education-school">{profile.educationInstitution}</p>
+                        {#if profile.educationPeriod}<span class="education-period">{profile.educationPeriod}</span>{/if}
+                    </div>
+                </article>
+            </section>
+        {/if}
     </main>
 
     <footer class="portfolio-footer">

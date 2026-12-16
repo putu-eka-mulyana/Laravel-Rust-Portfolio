@@ -163,6 +163,11 @@ body {
 .experience-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .experience-tags span { padding: 5px 10px; background: var(--ds-canvas-soft); color: var(--ds-body); font-size: 13px; }
 .experience-link { margin-top: 20px; font-size: 14px; }
+.education-card { display: flex; align-items: flex-start; gap: 24px; padding: 32px; background: var(--ds-canvas-soft); border: 1px solid var(--ds-hairline); border-radius: 12px; }
+.education-icon { flex: none; width: 48px; height: 48px; padding: 12px; border-radius: 10px; background: var(--ds-canvas); color: var(--ds-primary-soft); }
+.education-body h3 { color: var(--ds-ink-strong); font-size: 24px; font-weight: 500; }
+.education-school { margin-top: 6px; color: var(--ds-primary-soft); font-size: 16px; font-weight: 500; }
+.education-period { display: inline-block; margin-top: 14px; padding: 4px 10px; border: 1px solid var(--ds-hairline); border-radius: 999px; color: var(--ds-body); font-size: 13px; }
 .portfolio-footer { border-top: 1px solid var(--ds-hairline); }
 .portfolio-footer > div { display: flex; justify-content: space-between; gap: 20px; max-width: 1200px; margin: auto; padding: 32px 24px; color: var(--ds-body); font-size: 14px; }
 .portfolio-footer a:hover { color: var(--ds-primary-soft); }
@@ -182,7 +187,8 @@ body {
     .portfolio-section { padding: 56px 0; }
     .section-heading, .skill-groups, .experience-item { grid-template-columns: 1fr; }
     .section-heading { gap: 16px; margin-bottom: 32px; }
-    .skill-group { padding: 24px; }
+    .skill-group, .education-card { padding: 24px; }
+    .education-card { gap: 16px; }
     .skill-chip-link, .hero-link, .experience-link { min-height: 44px; }
     .experience-item { gap: 16px; }
     .experience-meta { flex-direction: row; flex-wrap: wrap; justify-content: space-between; }
