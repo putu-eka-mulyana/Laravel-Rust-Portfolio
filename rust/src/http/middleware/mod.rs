@@ -1,8 +1,10 @@
+mod build_assets;
 mod handle_inertia_requests;
 
 use laravel::http::{Next, middleware};
 use laravel::prelude::*;
 
+pub use build_assets::cache_build_assets;
 pub use handle_inertia_requests::HandleInertiaRequests;
 
 #[middleware]

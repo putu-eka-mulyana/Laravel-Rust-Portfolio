@@ -22,7 +22,7 @@
             try {
                 const { default: mermaid } = await import('mermaid');
                 if (cancelled || version !== renderVersion) return;
-                mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
+                mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', layout: 'dagre' });
                 await mermaid.run({ nodes: diagrams, suppressErrors: true });
                 if (!cancelled && version === renderVersion) diagramStatus = 'idle';
             } catch {

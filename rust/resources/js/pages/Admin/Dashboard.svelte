@@ -312,7 +312,7 @@
     }
 
     function insertImageTag(url, filename) {
-        const tag = `\n<img src="${url}" alt="${filename}" class="my-4 rounded-lg" />`;
+        const tag = `\n<img src="${url}" alt="${filename}" loading="lazy" decoding="async" class="my-4 rounded-lg" />`;
         viewForm.embedHtml = `${viewForm.embedHtml}${tag}`;
         notify(`Inserted ${url} into HTML editor.`);
     }

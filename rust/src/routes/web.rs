@@ -20,6 +20,5 @@ pub fn routes(route: &mut Router) {
     route.delete("/admin/views/{slug}", admin_crud::delete_view);
     route.post("/admin/uploads", images::upload);
     route.delete("/admin/uploads/{filename}", images::destroy);
-    route.get("/uploads/{filename}", images::serve);
     route.fallback(async || laravel::abort(404));
 }
